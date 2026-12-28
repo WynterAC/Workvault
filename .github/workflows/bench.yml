@@ -1,0 +1,26 @@
+name: bench
+on:
+  pull_request:
+    paths: ['bench/**', 'tools/**', 'AGENTS.md', 'CLAUDE.md', '.claude/**']
+permissions:
+  contents: read
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: The committed scorecard is a fresh score
+        run: node tools/bench.js --check
+      - name: Delta against main
+        run: |
+          git show origin/main:bench/results/baseline.json > "$RUNNER_TEMP/main.json"
+          echo "## Benchmark: this PR against main" >> "$GITHUB_STEP_SUMMARY"
+          node tools/bench.js --against "$RUNNER_TEMP/main.json" >> "$GITHUB_STEP_SUMMARY"

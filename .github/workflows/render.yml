@@ -1,0 +1,26 @@
+name: render
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['Excalidraw/**', 'tools/**', 'README.md', 'docs/**', '.obsidian/plugins/obsidian-excalidraw-plugin/**']
+permissions:
+  contents: read
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node tools/install-excalidraw.js
+      - run: node tools/excalidraw.js check
+      - run: node tools/excalidraw.js lint second-brain-architecture
+      - name: The README's diagram matches the drawing
+        run: |
+          want=$(node tools/excalidraw.js hash second-brain-architecture)
+          grep -q "drawing-hash: $want" README.md || { echo "README diagram is stale: re-render docs/assets/architecture*.png and update its drawing-hash to $want"; exit 1; }
